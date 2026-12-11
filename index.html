@@ -1,177 +1,2120 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Unity Savings Chama</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unity Savings Chama - Merry-Go-Round Ledger & Auth</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        chama: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar styling for high-density matrix */
+        .matrix-scroll::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+
+        .matrix-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+
+        .matrix-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        .matrix-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Sticky table column positioning */
+        .sticky-col-left {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            body {
+                background: white;
+                color: black;
+            }
+
+            .shadow-sm,
+            .shadow-md,
+            .shadow-lg,
+            .shadow-xl {
+                box-shadow: none !important;
+            }
+
+            .max-h-\[600px\] {
+                max-height: none !important;
+            }
+        }
+    </style>
 </head>
 
-<body>
-  <main class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M5 4h4v3H5V4Zm10 0h4v3h-4V4ZM5 17h4v3H5v-3Zm10 0h4v3h-4v-3ZM9 7h6v10H9V7Zm-4 4h4v2H5v-2Zm10 0h4v2h-4v-2Z" />
-          </svg>
+<body class="h-full text-slate-800 antialiased font-sans flex flex-col min-h-screen">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Navigation Bar -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-lg shadow-emerald-900/30">
+                        <i class="fa-solid font-bold fa-arrows-spin text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight text-white flex items-center gap-2">
+                            <span id="group-title-display">Unity Savings Chama</span>
+                            <button onclick="openEditGroupModal()" id="btn-edit-group"
+                                class="text-slate-400 hover:text-emerald-400 text-xs transition-colors p-1"
+                                title="Edit Chama Settings">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                        </h1>
+                        <p class="text-xs text-slate-400" id="group-subtitle-display">Merry-Go-Round Payment Matrix &
+                            Record Ledger</p>
+                    </div>
+                </div>
+
+                <!-- Top Right Ledger Actions -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="exportToCSV()" id="btn-export-csv"
+                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-csv"></i>
+                        <span class="hidden sm:inline">Export CSV</span>
+                    </button>
+                    <button onclick="window.print()"
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i>
+                        <span class="hidden sm:inline">Print Ledger</span>
+                    </button>
+                    <button onclick="openMonthlyHistory()" aria-label="View monthly records"
+                        title="View monthly records"
+                        class="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 transition hover:bg-emerald-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
         </div>
-        <div>
-          <h1>Unity Savings Chama</h1>
-          <p>Members: <span id="headerMemberCount">0</span> <span>•</span> Total KSh: <span id="headerTotalKsh">0</span>
-          </p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <a class="icon-button messages-icon" href="messages.html" aria-label="Messages" title="Messages">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 3V7a2 2 0 0 1 1-2Zm1 3 7 5 7-5" />
-          </svg>
-        </a>
-        <div class="more-options">
-          <button class="icon-button" id="moreOptionsBtn" type="button" aria-label="More options"
-            aria-controls="moreOptionsMenu" aria-expanded="false" title="More options">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="5" cy="12" r="1.5" />
-              <circle cx="12" cy="12" r="1.5" />
-              <circle cx="19" cy="12" r="1.5" />
-            </svg>
-          </button>
-          <div class="more-options-menu" id="moreOptionsMenu" aria-label="More options" hidden>
-            <button class="more-options-item" id="exportBtn" type="button">Export CSV</button>
-            <button class="more-options-item" id="printBtn" type="button">Print Report</button>
-            <a class="more-options-item" href="archive.html?role=chairperson">Deleted Members &amp; Ledgers</a>
-            <a class="more-options-item" href="roles.html?role=chairperson">Role Pages</a>
-          </div>
-        </div>
-      </div>
     </header>
 
-    <p class="storage-status" id="storageStatus" role="status" aria-live="polite"></p>
+    <!-- Print Header Banner (Only visible in Print mode) -->
+    <div class="hidden print-only p-6 border-b border-slate-300">
+        <h1 class="text-2xl font-bold text-slate-900" id="print-title">Unity Savings Chama</h1>
+        <p class="text-sm text-slate-600">Official Merry-Go-Round Payment Ledger & Rotation Matrix</p>
+        <p class="text-xs text-slate-400 mt-1" id="print-date">Generated on: </p>
+    </div>
 
-    <section class="dashboard">
-      <div class="stats-grid">
-        <article class="stat-card">
-          <div class="stat-copy">
-            <p class="stat-label">TOTAL COLLECTED</p>
-            <strong class="stat-value">$0</strong>
-            <p class="stat-note"><span class="info-dot">i</span> Across all rounds</p>
-          </div>
-          <div class="stat-icon teal">
-            <svg viewBox="0 0 24 24">
-              <rect x="3" y="6" width="15" height="12" rx="2" />
-              <path d="M18 10h3v5h-3M15 10h-3a2 2 0 0 0 0 4h3" />
-            </svg>
-          </div>
-        </article>
+    <!-- Main Content Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
 
-        <article class="stat-card">
-          <div class="stat-copy">
-            <p class="stat-label">EXPECTED ROUND POT</p>
-            <strong class="stat-value">$0</strong>
-            <p class="stat-note">$100 / member / date</p>
-          </div>
-          <div class="stat-icon blue">
-            <svg viewBox="0 0 24 24">
-              <path d="M12 3v18M8 7c0-2 8-2 8 1 0 4-8 2-8 6 0 3 8 3 8 1" />
-              <circle cx="12" cy="12" r="10" />
-            </svg>
-          </div>
-        </article>
+        <!-- Stat Cards Grid -->
+        <section id="stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
+            <!-- Card 1: Total Pooled Collected -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Collected</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1" id="stat-total-collected">$0</h3>
+                    <p class="text-xs text-emerald-600 font-medium mt-1 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-check"></i> Across all active rounds
+                    </p>
+                </div>
+                <div
+                    class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-vault"></i>
+                </div>
+            </div>
 
-        <article class="stat-card">
-          <div class="stat-copy">
-            <p class="stat-label">TOTAL MEMBERS</p>
-            <strong class="stat-value">5</strong>
-            <p class="stat-note"><span class="users-icon">♟</span> <span class="rotations">5</span> Rotation active</p>
-          </div>
-          <div class="stat-icon purple">
-            <svg viewBox="0 0 24 24">
-              <circle cx="9" cy="8" r="3" />
-              <path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2" />
-            </svg>
-          </div>
-        </article>
+            <!-- Card 2: Pot Size Per Round -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Expected Round Pot</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1" id="stat-expected-pot">$0</h3>
+                    <p class="text-xs text-slate-500 font-medium mt-1">
+                        Avg: <span id="stat-per-member-contrib" class="font-semibold text-slate-700">$0</span> / member
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                </div>
+            </div>
 
-        <article class="stat-card">
-          <div class="stat-copy">
-            <p class="stat-label">NEXT RECIPIENT</p>
-            <strong class="next-recipient">Unassigned</strong>
-            <p class="stat-note">Date:</p>
-          </div>
-          <div class="next-icon">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="m20 21-1-5-4-1 5-7 3 2-3 11ZM3 21l1-5 4-1-5-7-3 2 3 11ZM8 8l4-5 4 5-4 3-4-3Zm0 4 4-3 4 3-4 7-4-7Z" />
-            </svg>
-          </div>
-        </article>
-      </div>
+            <!-- Card 3: Active Members -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Members</p>
+                    <h3 class="text-2xl font-bold text-slate-900 mt-1" id="stat-member-count">0</h3>
+                    <p class="text-xs text-slate-500 font-medium mt-1 flex items-center gap-1">
+                        <i class="fa-solid fa-users text-slate-400"></i> Active in rotation
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-users-viewfinder"></i>
+                </div>
+            </div>
 
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <label class="search-box">
-            <svg viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m16 16 5 5" />
-            </svg>
-            <input id="memberSearch" type="search" placeholder="Search member name...">
-          </label>
-          <label class="status-filter">
-            <svg viewBox="0 0 24 24">
-              <path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z" />
-            </svg>
-            <span>Status:</span>
-            <select id="statusFilter">
-              <option value="all">All Statuses</option>
-              <option value="paid">Paid</option>
-              <option value="unpaid">Unpaid</option>
-            </select>
-            <svg class="chevron" viewBox="0 0 24 24">
-              <path d="m7 9 5 5 5-5" />
-            </svg>
-          </label>
-          <button class="reset-button" id="resetBtn" type="button">Reset Filters</button>
+            <!-- Card 4: Next Payout Info -->
+            <div class="bg-white rounded-xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Next Recipient</p>
+                    <h3 class="text-lg font-bold text-slate-900 mt-1 truncate max-w-[150px]" id="stat-next-recipient">
+                        None</h3>
+                    <p class="text-xs text-amber-600 font-medium mt-1" id="stat-next-date">
+                        Date: N/A
+                    </p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dynamic Record Matrix Section -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+
+            <!-- Toolbar & Controls -->
+            <div
+                class="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+
+                <!-- Left: Title & Filter Controls -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="relative min-w-[220px]">
+                        <i
+                            class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="search-input" onkeyup="filterMatrix()"
+                            placeholder="Search member name..."
+                            class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg p-1 text-xs">
+                        <span class="text-slate-400 pl-2 font-medium"><i
+                                class="fa-solid fa-filter mr-1"></i>Status:</span>
+                        <select id="status-filter" onchange="filterMatrix()"
+                            class="bg-transparent border-none text-xs text-slate-700 font-semibold focus:outline-none pr-2 cursor-pointer">
+                            <option value="ALL">All Statuses</option>
+                            <option value="PAID">Paid Only</option>
+                            <option value="UNPAID">Pending / Unpaid</option>
+                            <option value="LATE">Late / Partial</option>
+                            <option value="WINNER">Recipient (Winner)</option>
+                        </select>
+                    </div>
+
+                    <button onclick="clearFilters()"
+                        class="text-xs text-slate-500 hover:text-slate-800 underline font-medium px-1">
+                        Reset Filters
+                    </button>
+                </div>
+
+                <!-- Right: Actions to Add Member / Date (Admin Chairperson Only) -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openAddMemberModal()" id="btn-add-member"
+                        class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-plus"></i> Add Member
+                    </button>
+                    <button onclick="openAddDateModal()" id="btn-add-date"
+                        class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-plus"></i> Add Payout Date
+                    </button>
+                </div>
+            </div>
+
+            <!-- Matrix Scroll Container -->
+            <div class="overflow-x-auto matrix-scroll flex-1 max-h-[600px] relative">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100/80 text-slate-700 font-semibold border-b border-slate-200">
+                            <!-- Member Name Header (Sticky Left) -->
+                            <th
+                                class="p-3 sticky-col-left bg-slate-100 min-w-[200px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] border-r border-slate-200">
+                                <div class="flex items-center justify-between">
+                                    <span>Member Name</span>
+                                    <button onclick="sortTableByMember()" id="btn-sort-member"
+                                        class="text-slate-400 hover:text-slate-700 transition"
+                                        title="Sort Alphabetically">
+                                        <i class="fa-solid fa-sort"></i>
+                                    </button>
+                                </div>
+                            </th>
+
+                            <!-- Dynamic Date Columns Headers -->
+                            <th id="date-headers-container" class="contents">
+                                <!-- Dynamic date th elements inserted via JS -->
+                            </th>
+
+                            <!-- Member Total Column Header -->
+                            <th
+                                class="p-3 bg-slate-100 text-slate-800 text-right min-w-[120px] font-bold border-l border-slate-200 sticky right-0 z-10 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                                Total Paid
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="matrix-tbody" class="divide-y divide-slate-100 bg-white">
+                        <!-- Dynamic matrix rows populated by JavaScript -->
+                    </tbody>
+                    <tfoot>
+                        <!-- Column Aggregates / Date Totals -->
+                        <tr id="matrix-tfoot-row"
+                            class="bg-slate-50 font-bold border-t-2 border-slate-200 text-slate-800">
+                            <!-- Populated via JS -->
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Matrix Footer Legend & Summary Info -->
+            <div
+                class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="font-semibold text-slate-600">Status Legend:</span>
+                    <span class="inline-flex items-center gap-1.5"><span
+                            class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Paid</span>
+                    <span class="inline-flex items-center gap-1.5"><span
+                            class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Late / Partial</span>
+                    <span class="inline-flex items-center gap-1.5"><span
+                            class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Unpaid / Pending</span>
+                    <span class="inline-flex items-center gap-1.5"><span
+                            class="w-2.5 h-2.5 rounded-full bg-purple-600"></span> Recipient (Winner)</span>
+                </div>
+                <div class="text-slate-400 text-[11px]" id="matrix-footer-hint">
+                    <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i> Click cell status buttons to cycle
+                    payments interactively.
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Layout: Payout Rotation Schedule & Quick Analytics -->
+        <section id="group-summary-section" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Rotation Schedule Timeline (2 Cols) -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-rotate-right text-emerald-600"></i> Payout Rotation Schedule
+                        </h2>
+                        <p class="text-xs text-slate-500">Track which member receives the lump sum pot for each active
+                            meeting date.</p>
+                    </div>
+                </div>
+
+                <!-- Rotation Timeline List -->
+                <div class="space-y-3 max-h-[350px] overflow-y-auto pr-1 matrix-scroll" id="rotation-schedule-list">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Quick Chama Summary & Info -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between">
+                <div>
+                    <h2 class="font-bold text-slate-900 text-base mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-teal-600"></i> Collection Health Summary
+                    </h2>
+
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs font-medium mb-1">
+                                <span class="text-slate-600">Overall Collection Rate</span>
+                                <span class="text-slate-900 font-bold" id="health-rate-percentage">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                <div id="health-rate-bar"
+                                    class="bg-emerald-500 h-2 rounded-full transition-all duration-500"
+                                    style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-2 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Total Expected Contributions:</span>
+                                <span class="font-bold text-slate-800" id="health-expected-amount">$0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Total Actual Collected:</span>
+                                <span class="font-bold text-emerald-600" id="health-collected-amount">$0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Outstanding Deficit:</span>
+                                <span class="font-bold text-rose-500" id="health-deficit-amount">$0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-100">
+                    <button onclick="openEditGroupModal()" id="btn-config-rules"
+                        class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-gear"></i> Settings
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Monthly History Modal -->
+    <div id="monthly-history-modal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div id="monthly-history-modal-content"
+            class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-5xl w-full max-h-[90vh] m-4 flex flex-col transform scale-95 transition-transform duration-200">
+            <div class="flex items-center justify-between p-5 border-b border-slate-200">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-emerald-700"></i> Monthly Contribution History
+                    </h2>
+                    <p class="mt-1 text-xs text-slate-500">View all payout dates and member records by month</p>
+                </div>
+                <button onclick="closeMonthlyHistory()" aria-label="Close monthly history" title="Close"
+                    class="w-8 h-8 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 border-b border-slate-100 bg-slate-50">
+                <label class="text-xs font-semibold text-slate-600">Month
+                    <select id="monthly-history-month" onchange="renderMonthlyHistory()"
+                        class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"></select>
+                </label>
+                <div class="rounded-md border border-slate-200 bg-white px-3 py-2">
+                    <div class="text-[11px] text-slate-500">Collected</div>
+                    <div id="monthly-history-collected" class="mt-0.5 text-sm font-bold text-emerald-700">$0</div>
+                </div>
+                <div class="rounded-md border border-slate-200 bg-white px-3 py-2">
+                    <div class="text-[11px] text-slate-500">Expected</div>
+                    <div id="monthly-history-expected" class="mt-0.5 text-sm font-bold text-slate-800">$0</div>
+                </div>
+            </div>
+            <div class="overflow-auto flex-1">
+                <table class="w-full min-w-[760px] text-left text-xs">
+                    <thead class="sticky top-0 bg-slate-100 text-slate-600 font-semibold">
+                        <tr>
+                            <th class="p-3">Date</th>
+                            <th class="p-3">Member</th>
+                            <th class="p-3 text-right">Quota</th>
+                            <th class="p-3">Status</th>
+                            <th class="p-3 text-right">Collected</th>
+                            <th class="p-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthly-history-body" class="divide-y divide-slate-100"></tbody>
+                </table>
+                <p id="monthly-history-empty" class="hidden p-8 text-center text-sm text-slate-500">No records for this
+                    month.</p>
+            </div>
+            <div class="flex justify-end border-t border-slate-200 p-4">
+                <button onclick="closeMonthlyHistory()"
+                    class="rounded-md bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Close</button>
+            </div>
         </div>
-        <div class="toolbar-right">
-          <button class="action-button" id="addDateBtn" type="button">
-            <svg viewBox="0 0 24 24">
-              <rect x="3" y="5" width="18" height="16" rx="2" />
-              <path d="M7 3v4m10-4v4M3 10h18M12 14v5m-2.5-2.5h5" />
-            </svg>
-            Add Payout Date
-          </button>
+    </div>
+
+    <!-- Modal 1: Add/Edit Member Modal -->
+    <div id="member-modal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 m-4 transform scale-95 transition-transform duration-200"
+            id="member-modal-content">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 text-lg" id="member-modal-title">Add New Member</h3>
+                <button onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="member-form" onsubmit="handleMemberSubmit(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="member-id-input" value="">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                    <input type="text" id="member-name-input" required placeholder="Enter member name"
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+                    <input type="email" id="member-email-input" required placeholder="member@example.com"
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+                    <input type="tel" id="member-phone-input" placeholder="Enter phone number"
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                </div>
+
+                <div id="member-role-container">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Role <span
+                            class="text-amber-600 text-[10px]">(Chairperson Only)</span></label>
+                    <select id="member-role-input"
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 font-semibold text-slate-700">
+                        <option value="MEMBER">Regular Member</option>
+                        <option value="TREASURER">Treasurer</option>
+                        <option value="SECRETARY">Secretary</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Standard Contribution Amount
+                        ($)</label>
+                    <input type="number" id="member-amount-input" min="0" step="any" required placeholder="100"
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                    <p class="text-[11px] text-slate-400 mt-1">Expected payout contribution per meeting.</p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeMemberModal()"
+                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">Save
+                        Member</button>
+                </div>
+            </form>
         </div>
-      </div>
+    </div>
 
-      <div class="table-wrap">
-        <table class="matrix-table">
-          <thead id="payoutHeaders"></thead>
-          <tbody id="memberRows"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+    <!-- Modal 2: Add Date Modal -->
+    <div id="date-modal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 m-4 transform scale-95 transition-transform duration-200"
+            id="date-modal-content">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 text-lg">Add Payout / Meeting Date</h3>
+                <button onclick="closeDateModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
 
-  <dialog id="dateDialog">
-    <form method="dialog" id="dateForm">
-      <h2>Add Payout Date</h2>
-      <label>Recipient<input name="recipient" required></label>
-      <label>Date<input name="date" type="date" required></label>
-      <div class="dialog-actions">
-        <button type="button" id="cancelDate">Cancel</button>
-        <button type="submit" class="primary">Save Date</button>
-      </div>
-    </form>
-  </dialog>
+            <form id="date-form" onsubmit="handleDateSubmit(event)" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Meeting / Payout Date</label>
+                    <input type="date" id="date-value-input" required
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                </div>
 
-  <script src="data.js"></script>
-  <script src="script.js"></script>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned Recipient (Winner of this
+                        Round)</label>
+                    <select id="date-recipient-input"
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                        <option value="">-- Select Recipient Member --</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeDateModal()"
+                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">Add
+                        Date</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 3: Edit Group Details with Folders -->
+    <div id="group-modal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 m-4 transform scale-95 transition-transform duration-200 max-h-[90vh] overflow-y-auto"
+            id="group-modal-content">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-folder-tree text-emerald-600"></i> Chama Group Settings
+                </h3>
+                <button onclick="closeGroupModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="group-form" onsubmit="handleGroupSubmit(event)" class="mt-4 space-y-6">
+
+                <!-- Folder 1: General Information & Core Rules -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-4">
+                    <div class="flex items-center justify-between cursor-pointer"
+                        onclick="toggleSettingsFolder('folder-general')">
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-folder-open text-amber-500"></i> General Information & Rules
+                        </h4>
+                        <i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform"
+                            id="chevron-folder-general"></i>
+                    </div>
+
+                    <div id="folder-general" class="space-y-3 pt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Group / Chama Name</label>
+                            <input type="text" id="group-name-input" required placeholder="e.g. Unity Savings Chama"
+                                class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Default Member Contribution
+                                ($)</label>
+                            <input type="number" id="group-default-amount-input" min="1" step="any" required
+                                placeholder="100"
+                                class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Currency Symbol</label>
+                            <input type="text" id="group-currency-input" required placeholder="$"
+                                class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-4">
+                    <div class="flex items-center justify-between cursor-pointer"
+                        onclick="toggleSettingsFolder('folder-ledgers')">
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-folder-open text-emerald-600"></i> Saved Ledgers
+                        </h4>
+                        <i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform"
+                            id="chevron-folder-ledgers"></i>
+                    </div>
+                    <div id="folder-ledgers" class="space-y-2 pt-2 hidden">
+                        <p class="text-[11px] text-slate-500">Each payout date has its own saved ledger folder. Print or
+                            download a ledger from its folder.</p>
+                        <div id="saved-ledgers-container" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+
+                <!-- Folder 2: Deleted & Archived Items -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-4">
+                    <div class="flex items-center justify-between cursor-pointer"
+                        onclick="toggleSettingsFolder('folder-deleted')">
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                            <i class="fa-solid fa-folder-closed text-rose-500"></i> Deleted & Archived Entries
+                        </h4>
+                        <i class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform rotate-180"
+                            id="chevron-folder-deleted"></i>
+                    </div>
+
+                    <div id="folder-deleted" class="space-y-3 pt-2 hidden">
+                        <p class="text-[11px] text-slate-500">Manage, inspect, or restore deleted members and cancelled
+                            payout dates.</p>
+
+                        <div class="space-y-2 max-h-48 overflow-y-auto pr-1" id="deleted-items-container">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeGroupModal()"
+                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">Save
+                        Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="archived-member-modal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center hidden opacity-0 transition-opacity duration-200">
+        <div id="archived-member-modal-content"
+            class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-6 m-4 transform scale-95 transition-transform duration-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                    <i class="fa-solid fa-box-archive text-rose-500"></i> Archived Member Details
+                </h3>
+                <button type="button" onclick="closeArchivedMemberModal()"
+                    class="text-slate-400 hover:text-slate-600 text-lg" aria-label="Close member details">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                <dt class="font-semibold text-slate-500">Name</dt>
+                <dd id="archived-member-name" class="text-slate-800 break-words"></dd>
+                <dt class="font-semibold text-slate-500">Email</dt>
+                <dd id="archived-member-email" class="text-slate-800 break-all"></dd>
+                <dt class="font-semibold text-slate-500">Phone</dt>
+                <dd id="archived-member-phone" class="text-slate-800 break-words"></dd>
+                <dt class="font-semibold text-slate-500">Role</dt>
+                <dd id="archived-member-role" class="text-slate-800"></dd>
+                <dt class="font-semibold text-slate-500">Contribution</dt>
+                <dd id="archived-member-contribution" class="text-slate-800"></dd>
+                <dt class="font-semibold text-slate-500">Archived on</dt>
+                <dd id="archived-member-deleted-at" class="text-slate-800"></dd>
+            </dl>
+            <div class="mt-5 flex justify-end">
+                <button type="button" onclick="closeArchivedMemberModal()"
+                    class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application JavaScript Logic -->
+    <script>
+        const STORAGE_KEY = 'chama_merry_go_round_matrix_v4';
+        const AUTH_KEY = 'chama_user_session';
+
+        const defaultState = {
+            group: {
+                name: "Unity Savings Chama",
+                currency: "$",
+                defaultContribution: 100
+            },
+            members: [],
+            dates: [],
+            records: {},
+            chairpersonId: null
+        };
+
+        let currentUser = { id: null, name: 'Public Access', role: 'CHAIRPERSON' };
+
+        let appState = loadState();
+
+        window.addEventListener('DOMContentLoaded', () => {
+            localStorage.removeItem(AUTH_KEY);
+            delete appState.passwords;
+            appState.members.forEach(member => delete member.mustChangePassword);
+            saveState();
+            renderAll();
+            const dateStr = new Date().toLocaleDateString('en-US', { dateStyle: 'full' });
+            const printDateEl = document.getElementById('print-date');
+            if (printDateEl) printDateEl.innerText = "Generated on: " + dateStr;
+        });
+
+        /* ================= AUTHENTICATION & ROLE MANAGEMENT ================= */
+
+        function initAuthSession() {
+            try {
+                const savedSession = localStorage.getItem(AUTH_KEY);
+                if (savedSession) {
+                    const session = JSON.parse(savedSession);
+                    const member = appState.members.find(item => item.id === session.id && !item.deleted);
+                    if (member) {
+                        currentUser = { id: member.id, name: member.name, email: member.email, role: getMemberRole(member) };
+                        member.role = currentUser.role;
+                        localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
+                        saveState();
+                        hideLoginOverlay();
+                        if (member.mustChangePassword) openRequiredPasswordChange();
+                        return;
+                    }
+                    localStorage.removeItem(AUTH_KEY);
+                }
+                showLoginOverlay();
+            } catch (e) {
+                console.error("Failed to load auth session", e);
+                showLoginOverlay();
+            }
+        }
+
+        function showLoginOverlay() {
+            const overlay = document.getElementById('login-overlay');
+            overlay.classList.remove('hidden');
+            setTimeout(() => overlay.classList.remove('opacity-0'), 10);
+            updateChairpersonSignupVisibility();
+        }
+
+        function hideLoginOverlay() {
+            const overlay = document.getElementById('login-overlay');
+            overlay.classList.add('opacity-0');
+            setTimeout(() => overlay.classList.add('hidden'), 300);
+            updateUserBadge();
+            applyRolePermissions();
+        }
+
+        function handleFormLogin(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const normalizedEmail = usernameInput.toLowerCase();
+            const member = appState.members.find(item =>
+                ((item.email || '').toLowerCase() === normalizedEmail || (item.name || '').toLowerCase() === normalizedEmail) && !item.deleted
+            );
+
+            if (!appState.chairpersonId) {
+                showToast("Sign up as chairperson first to generate your one-time password.");
+                return;
+            }
+            if (!member || !appState.passwords[member.id]) {
+                showToast("Account not set up. Ask the chairperson to add you and set your password.");
+                return;
+            }
+            if (appState.passwords[member.id] !== password) {
+                showToast("Incorrect password.");
+                return;
+            }
+
+            currentUser = { id: member.id, name: member.name, email: member.email, role: getMemberRole(member) };
+            member.role = currentUser.role;
+            saveState();
+
+            localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
+            hideLoginOverlay();
+            showToast(`Welcome, ${currentUser.name}! Signed in as ${currentUser.role}.`);
+            renderAll();
+            if (member.mustChangePassword) openRequiredPasswordChange();
+        }
+
+        function updateChairpersonSignupVisibility() {
+            const signupButton = document.getElementById('chairperson-signup-button');
+            if (signupButton) signupButton.classList.toggle('hidden', Boolean(appState.chairpersonId));
+        }
+
+        function openChairpersonSignup() {
+            if (appState.chairpersonId) {
+                showToast("A chairperson account is already registered.");
+                updateChairpersonSignupVisibility();
+                return;
+            }
+            document.getElementById('chairperson-signup-form').reset();
+            showModal('chairperson-signup-modal');
+        }
+
+        function closeChairpersonSignup() {
+            hideModal('chairperson-signup-modal');
+        }
+
+        function handleChairpersonSignup(e) {
+            e.preventDefault();
+            if (appState.chairpersonId) {
+                showToast("A chairperson account is already registered.");
+                updateChairpersonSignupVisibility();
+                closeChairpersonSignup();
+                return;
+            }
+
+            const name = document.getElementById('chairperson-signup-name').value.trim();
+            const email = document.getElementById('chairperson-signup-email').value.trim();
+            const phone = document.getElementById('chairperson-signup-phone').value.trim();
+            if (appState.members.some(member => (member.email || '').toLowerCase() === email.toLowerCase())) {
+                showToast("That email address already belongs to a member.");
+                return;
+            }
+
+            const member = {
+                id: 'm_' + Date.now(),
+                name,
+                email,
+                phone,
+                contribution: appState.group.defaultContribution,
+                role: 'CHAIRPERSON',
+                mustChangePassword: true
+            };
+            const temporaryPassword = generateTemporaryPassword();
+            appState.members.forEach(existingMember => {
+                if (existingMember.role === 'CHAIRPERSON') existingMember.role = 'MEMBER';
+            });
+            appState.members.push(member);
+            appState.chairpersonId = member.id;
+            if (!appState.passwords) appState.passwords = {};
+            appState.passwords[member.id] = temporaryPassword;
+            saveState();
+
+            document.getElementById('login-email').value = email;
+            document.getElementById('login-password').value = '';
+            closeChairpersonSignup();
+            updateChairpersonSignupVisibility();
+            showToast("Chairperson account created. Send the one-time password using an email or SMS draft.");
+            openMemberInvite(member, temporaryPassword);
+        }
+
+        function getMemberRole(member) {
+            if (member.id === appState.chairpersonId) return 'CHAIRPERSON';
+            return ['MEMBER', 'TREASURER', 'SECRETARY'].includes(member.role) ? member.role : 'MEMBER';
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem(AUTH_KEY);
+            document.getElementById('login-email').value = '';
+            document.getElementById('login-password').value = '';
+            showLoginOverlay();
+            showToast("Signed out successfully.");
+        }
+
+        function updateUserBadge() {
+            if (!currentUser) return;
+            document.getElementById('user-role-badge').classList.remove('hidden');
+            document.getElementById('user-display-name').innerText = currentUser.name;
+
+            const roleEl = document.getElementById('user-display-role');
+            roleEl.innerText = currentUser.role;
+
+            if (currentUser.role === 'CHAIRPERSON') roleEl.className = "text-[10px] text-emerald-400 font-bold uppercase tracking-wide";
+            else if (currentUser.role === 'TREASURER') roleEl.className = "text-[10px] text-indigo-400 font-bold uppercase tracking-wide";
+            else roleEl.className = "text-[10px] text-slate-400 font-bold uppercase tracking-wide";
+        }
+
+        function applyRolePermissions() {
+            if (!currentUser) return;
+            const role = currentUser.role;
+
+            const isChairperson = role === 'CHAIRPERSON';
+            const isRegularMember = role === 'MEMBER';
+            const canEditRecords = role === 'CHAIRPERSON' || role === 'TREASURER';
+
+            toggleElementVisibility('stats-grid', !isRegularMember);
+            toggleElementVisibility('group-summary-section', !isRegularMember);
+
+            // Show/Hide Administrative buttons based on Chairperson role
+            toggleElementVisibility('btn-edit-group', isChairperson);
+            toggleElementVisibility('btn-add-member', isChairperson);
+            toggleElementVisibility('btn-add-date', isChairperson);
+            toggleElementVisibility('btn-config-rules', isChairperson);
+            toggleElementVisibility('btn-sort-member', isChairperson);
+
+            const hintEl = document.getElementById('matrix-footer-hint');
+            if (hintEl) {
+                if (canEditRecords) {
+                    hintEl.innerHTML = `<i class="fa-solid fa-circle-info mr-1 text-slate-400"></i> Click cell status buttons to cycle payments interactively.`;
+                } else {
+                    hintEl.innerHTML = `<i class="fa-solid fa-lock mr-1 text-amber-500"></i> Read-Only Mode: View matrix data and rotation schedules.`;
+                }
+            }
+        }
+
+        function toggleElementVisibility(elementId, visible) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            if (visible) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        }
+
+        /* ================= CHANGE PASSWORD FEATURE ================= */
+
+        function openMemberChangePasswordModal(memberId) {
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+
+            setPasswordModalRequired(false);
+            document.getElementById('password-modal-title').innerHTML = `<i class="fa-solid fa-key text-amber-500"></i> Change Password for Member`;
+            document.getElementById('pwd-member-id').value = member.id;
+            document.getElementById('pwd-member-name').value = member.name + (member.phone ? ` (${member.phone})` : '');
+            document.getElementById('pwd-new-password').value = '';
+            document.getElementById('pwd-confirm-password').value = '';
+
+            showModal('password-modal');
+        }
+
+        function openSelfChangePasswordModal() {
+            if (!currentUser) return;
+
+            document.getElementById('password-modal-title').innerHTML = `<i class="fa-solid fa-key text-amber-500"></i> Change My Password`;
+            document.getElementById('pwd-member-id').value = currentUser.id || 'self';
+            document.getElementById('pwd-member-name').value = `${currentUser.name} (${currentUser.role})`;
+            document.getElementById('pwd-new-password').value = '';
+            document.getElementById('pwd-confirm-password').value = '';
+            setPasswordModalRequired(false);
+
+            showModal('password-modal');
+        }
+
+        function openRequiredPasswordChange() {
+            if (!currentUser) return;
+            const member = appState.members.find(item => item.id === currentUser.id);
+            if (!member || !member.mustChangePassword) return;
+
+            document.getElementById('password-modal-title').innerHTML = `<i class="fa-solid fa-shield-halved text-emerald-600"></i> Create Your Password`;
+            document.getElementById('pwd-member-id').value = member.id;
+            document.getElementById('pwd-member-name').value = `${member.name} (${member.email})`;
+            document.getElementById('pwd-new-password').value = '';
+            document.getElementById('pwd-confirm-password').value = '';
+            document.getElementById('pwd-new-password').minLength = 8;
+            document.getElementById('pwd-confirm-password').minLength = 8;
+            document.getElementById('pwd-new-password').placeholder = 'Create a password (min. 8 characters)';
+            document.getElementById('pwd-confirm-password').placeholder = 'Confirm your password';
+            setPasswordModalRequired(true);
+            showModal('password-modal');
+        }
+
+        function setPasswordModalRequired(required) {
+            document.getElementById('password-modal-title').innerHTML = required
+                ? `<i class="fa-solid fa-shield-halved text-emerald-600"></i> Create Your Password`
+                : `<i class="fa-solid fa-key text-amber-500"></i> Change Password`;
+            document.getElementById('pwd-new-password').minLength = required ? 8 : 4;
+            document.getElementById('pwd-confirm-password').minLength = required ? 8 : 4;
+            document.getElementById('pwd-new-password').placeholder = required ? 'Create a password (min. 8 characters)' : 'Enter new password (min. 4 chars)';
+            document.getElementById('pwd-confirm-password').placeholder = required ? 'Confirm your password' : 'Confirm new password';
+            document.getElementById('password-modal-close').classList.toggle('hidden', required);
+            document.getElementById('password-modal-cancel').classList.toggle('hidden', required);
+        }
+
+        function handlePasswordSubmit(e) {
+            e.preventDefault();
+            const memberId = document.getElementById('pwd-member-id').value;
+            const targetName = document.getElementById('pwd-member-name').value;
+            const newPassword = document.getElementById('pwd-new-password').value;
+            const confirmPassword = document.getElementById('pwd-confirm-password').value;
+            const member = appState.members.find(item => item.id === memberId);
+            const isRequiredChange = Boolean(member && member.mustChangePassword && currentUser && currentUser.id === member.id);
+
+            if (newPassword !== confirmPassword) {
+                showToast("Password mismatch! Please re-confirm your password.");
+                return;
+            }
+            if (isRequiredChange && newPassword.length < 8) {
+                showToast("Choose a password with at least 8 characters.");
+                return;
+            }
+
+            if (!appState.passwords) appState.passwords = {};
+            appState.passwords[memberId] = newPassword;
+            if (isRequiredChange) member.mustChangePassword = false;
+
+            saveState();
+            closePasswordModal();
+            setPasswordModalRequired(false);
+            showToast(`Password successfully updated for ${targetName.split(' ')[0]}!`);
+        }
+
+        function closePasswordModal() {
+            const memberId = document.getElementById('pwd-member-id').value;
+            const member = appState.members.find(item => item.id === memberId);
+            if (member && member.mustChangePassword && currentUser && currentUser.id === member.id) {
+                showToast("Create a new password to continue.");
+                return;
+            }
+            hideModal('password-modal');
+        }
+
+        function generateTemporaryPassword() {
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+            const randomValues = new Uint32Array(14);
+            crypto.getRandomValues(randomValues);
+            return Array.from(randomValues, value => alphabet[value % alphabet.length]).join('');
+        }
+
+        function openMemberInvite(member, temporaryPassword) {
+            document.getElementById('invite-email').textContent = member.email;
+            document.getElementById('invite-password').textContent = temporaryPassword;
+            const message = `Hello ${member.name}, your ${appState.group.name} login details are:\nEmail: ${member.email}\nOne-time password: ${temporaryPassword}\nSign in and create a new password when prompted.`;
+            document.getElementById('invite-sms-link').href = `sms:${encodeURIComponent(member.phone)}?body=${encodeURIComponent(message)}`;
+            document.getElementById('invite-email-link').href = `mailto:${encodeURIComponent(member.email)}?subject=${encodeURIComponent(`${appState.group.name} login details`)}&body=${encodeURIComponent(message)}`;
+            showModal('invite-modal');
+        }
+
+        function closeInviteModal() {
+            hideModal('invite-modal');
+        }
+
+        /* ================= LOCAL STORAGE MANAGEMENT ================= */
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(saved);
+                if (!parsed.members) parsed.members = [];
+                if (!parsed.dates) parsed.dates = [];
+                if (!parsed.records) parsed.records = {};
+                delete parsed.passwords;
+                parsed.members.forEach(member => delete member.mustChangePassword);
+                if (!parsed.group) parsed.group = JSON.parse(JSON.stringify(defaultState.group));
+                return parsed;
+            } catch (e) {
+                console.error("Failed to load state from local storage:", e);
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error("Failed to save state to local storage:", e);
+            }
+        }
+
+        /* ================= RENDERING LOGIC ================= */
+
+        function renderAll() {
+            renderGroupInfo();
+            renderStats();
+            renderMatrix();
+            renderRotationSchedule();
+            renderHealthSummary();
+            applyRolePermissions();
+            const historyModal = document.getElementById('monthly-history-modal');
+            if (historyModal && !historyModal.classList.contains('hidden')) renderMonthlyHistory();
+        }
+
+        function renderGroupInfo() {
+            document.getElementById('group-title-display').innerText = appState.group.name;
+            document.getElementById('print-title').innerText = appState.group.name;
+        }
+
+        function renderStats() {
+            const sym = appState.group.currency;
+            let totalCollected = 0;
+
+            appState.members.forEach(member => {
+                if (member.deleted) return;
+                appState.dates.forEach(dateObj => {
+                    if (!memberParticipatesInDate(member, dateObj)) return;
+                    const rec = getRecord(member.id, dateObj.id);
+                    const quota = member.contribution || appState.group.defaultContribution;
+                    if (rec.status === 'PAID' || rec.status === 'WINNER') {
+                        totalCollected += quota;
+                    } else if (rec.status === 'LATE') {
+                        totalCollected += (quota * 0.5);
+                    }
+                });
+            });
+
+            const activeMembers = appState.members.filter(member => !member.deleted);
+            const expectedRoundPot = activeMembers.reduce((sum, member) => sum + (member.contribution || appState.group.defaultContribution), 0);
+            const avgContrib = activeMembers.length > 0 ? (expectedRoundPot / activeMembers.length) : 0;
+
+            document.getElementById('stat-total-collected').innerText = `${sym}${totalCollected.toLocaleString()}`;
+            document.getElementById('stat-expected-pot').innerText = `${sym}${expectedRoundPot.toLocaleString()}`;
+            document.getElementById('stat-per-member-contrib').innerText = `${sym}${avgContrib.toFixed(0)}`;
+            document.getElementById('stat-member-count').innerText = activeMembers.length;
+
+            const today = new Date().toISOString().split('T')[0];
+            const activeDates = appState.dates
+                .filter(dateObj => !dateObj.deleted)
+                .sort((a, b) => a.date.localeCompare(b.date));
+            const nextDateObj = activeDates.find(dateObj => dateObj.date >= today) || activeDates[activeDates.length - 1] || null;
+
+            if (nextDateObj) {
+                const recipient = appState.members.find(m => m.id === nextDateObj.recipientId);
+                document.getElementById('stat-next-recipient').innerText = recipient ? recipient.name : "Unassigned";
+                document.getElementById('stat-next-date').innerText = `Date: ${formatDateDisplay(nextDateObj.date)}`;
+            } else {
+                document.getElementById('stat-next-recipient').innerText = "None Scheduled";
+                document.getElementById('stat-next-date').innerText = "Date: N/A";
+            }
+        }
+
+        function renderMatrix() {
+            const dateHeaders = document.getElementById('date-headers-container');
+            const tbody = document.getElementById('matrix-tbody');
+            const tfoot = document.getElementById('matrix-tfoot-row');
+            const sym = appState.group.currency;
+            const canEdit = currentUser && (currentUser.role === 'CHAIRPERSON' || currentUser.role === 'TREASURER');
+            const isChairperson = currentUser && currentUser.role === 'CHAIRPERSON';
+
+            const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('status-filter').value;
+
+            dateHeaders.innerHTML = '';
+            appState.dates.forEach(dateObj => {
+                const recipientMember = appState.members.find(m => m.id === dateObj.recipientId);
+                const th = document.createElement('th');
+                th.className = 'p-3 text-center min-w-[130px] border-r border-slate-200 bg-slate-50/70 hover:bg-slate-100 transition relative group';
+                th.innerHTML = `
+                    <div class="flex flex-col items-center justify-between h-full">
+                        <div class="flex items-center gap-1">
+                            <span class="font-bold text-slate-800">${formatDateDisplay(dateObj.date)}</span>
+                            ${dateObj.deleted ? `<span class="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">Deleted</span>` : ''}
+                            ${isChairperson ? `
+                            <button onclick="removeDate('${dateObj.id}')" class="text-slate-300 hover:text-rose-600 opacity-0 group-hover:opacity-100 transition no-print" title="${dateObj.deleted ? 'Restore Date' : 'Delete Date'}">
+                                <i class="fa-solid ${dateObj.deleted ? 'fa-rotate-left' : 'fa-trash'} text-[10px]"></i>
+                            </button>` : ''}
+                        </div>
+                        ${!currentUser || currentUser.role !== 'MEMBER' || dateObj.recipientId === currentUser.id ? `<div class="mt-1 text-[10px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full font-semibold border border-purple-200/50 flex items-center gap-1" title="Pot Recipient for this date">
+                            <i class="fa-solid fa-trophy text-[9px] text-amber-500"></i>
+                            <span class="truncate max-w-[80px]">${recipientMember ? recipientMember.name : 'Unassigned'}</span>
+                        </div>` : ''}
+                    </div>
+                `;
+                dateHeaders.appendChild(th);
+            });
+
+            const filteredMembers = appState.members.filter(m => {
+                const isOwnMember = !currentUser || currentUser.role !== 'MEMBER' || m.id === currentUser.id;
+                return !m.deleted && isOwnMember && (m.name.toLowerCase().includes(searchQuery) || (m.email && m.email.toLowerCase().includes(searchQuery)) || (m.phone && m.phone.toLowerCase().includes(searchQuery)));
+            });
+
+            tbody.innerHTML = '';
+
+            if (filteredMembers.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="${appState.dates.length + 2}" class="p-8 text-center text-slate-400 italic">
+                            No matching members found. Try adjusting your search query or add a new member.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                filteredMembers.forEach(member => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50/80 transition border-b border-slate-100";
+
+                    let rowTotalPaid = 0;
+
+                    let html = `
+                        <td class="p-3 sticky-col-left bg-white border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                            <div class="flex items-center justify-between group">
+                                <div class="truncate">
+                                    <div class="font-bold text-slate-800 text-xs truncate flex items-center" title="${member.name}">
+                                        <span>${member.name}</span>
+                                        ${member.deleted ? `<span class="ml-1 rounded bg-slate-200 px-1 py-0.5 text-[9px] font-bold text-slate-600">Deleted</span>` : ''}
+                                    </div>
+                                    <div class="text-[10px] text-slate-400 flex flex-col gap-0.5">
+                                        <span class="truncate text-slate-500">${member.email || 'No email set'}</span>
+                                        <div class="flex items-center gap-2 text-slate-400">
+                                            <span>Quota: ${sym}${member.contribution || appState.group.defaultContribution}</span>
+                                            ${member.phone ? `<span class="hidden sm:inline">• ${member.phone}</span>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition no-print">
+                                    ${isChairperson ? `
+                                    <button onclick="openEditMemberModal('${member.id}')" class="text-slate-400 hover:text-slate-700 p-1" title="Edit Member Details">
+                                        <i class="fa-solid fa-pen text-xs"></i>
+                                    </button>
+                                    <button onclick="removeMember('${member.id}')" class="text-slate-400 hover:text-rose-600 p-1" title="${member.deleted ? 'Restore Member' : 'Delete Member'}">
+                                        <i class="fa-solid ${member.deleted ? 'fa-rotate-left' : 'fa-trash'} text-xs"></i>
+                                    </button>` : ''}
+                                </div>
+                            </div>
+                        </td>
+                    `;
+
+                    appState.dates.forEach(dateObj => {
+                        if (!memberParticipatesInDate(member, dateObj)) {
+                            html += `<td class="p-2 text-center border-r border-slate-100 text-[10px] text-slate-400 bg-slate-50/50">Archived</td>`;
+                            return;
+                        }
+                        const rec = getRecord(member.id, dateObj.id);
+                        const memberQuota = member.contribution || appState.group.defaultContribution;
+                        const matchesFilter = (statusFilter === 'ALL') || (rec.status === statusFilter);
+
+                        if (rec.status === 'PAID' || rec.status === 'WINNER') {
+                            rowTotalPaid += memberQuota;
+                        } else if (rec.status === 'LATE') {
+                            rowTotalPaid += (memberQuota * 0.5);
+                        }
+
+                        html += `
+                            <td class="p-2 text-center border-r border-slate-100 ${!matchesFilter ? 'opacity-20' : ''}">
+                                <button ${canEdit ? `onclick="cycleRecordStatus('${member.id}', '${dateObj.id}')"` : 'disabled'} 
+                                        class="w-full py-1.5 px-2 rounded-lg transition border flex items-center justify-center gap-1.5 ${getStatusStyleClass(rec.status)} ${!canEdit ? 'cursor-default' : ''}"
+                                        title="${canEdit ? 'Click to toggle status' : 'Status: ' + rec.status}">
+                                    ${getStatusBadgeContent(rec.status, sym, memberQuota)}
+                                </button>
+                            </td>
+                        `;
+                    });
+
+                    html += `
+                        <td class="p-3 text-right font-bold text-slate-800 border-l border-slate-200 sticky right-0 bg-slate-50/90 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.05)]">
+                            ${sym}${rowTotalPaid.toLocaleString()}
+                        </td>
+                    `;
+
+                    tr.innerHTML = html;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            tfoot.innerHTML = '';
+            let footHtml = `
+                <td class="p-3 sticky-col-left bg-slate-100 border-r border-slate-200 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.05)] font-bold text-slate-800">
+                    Total Collected
+                </td>
+            `;
+
+            let grandTotal = 0;
+
+            appState.dates.forEach(dateObj => {
+                let columnSum = 0;
+                appState.members.forEach(m => {
+                    if (currentUser && currentUser.role === 'MEMBER' && m.id !== currentUser.id) return;
+                    if (m.deleted) return;
+                    if (!memberParticipatesInDate(m, dateObj)) return;
+                    const rec = getRecord(m.id, dateObj.id);
+                    const quota = m.contribution || appState.group.defaultContribution;
+                    if (rec.status === 'PAID' || rec.status === 'WINNER') {
+                        columnSum += quota;
+                    } else if (rec.status === 'LATE') {
+                        columnSum += (quota * 0.5);
+                    }
+                });
+                grandTotal += columnSum;
+
+                footHtml += `
+                    <td class="p-3 text-center border-r border-slate-200 font-bold text-emerald-700 bg-slate-50">
+                        ${sym}${columnSum.toLocaleString()}
+                    </td>
+                `;
+            });
+
+            footHtml += `
+                <td class="p-3 text-right font-extrabold text-emerald-800 bg-emerald-50 border-l border-slate-200 sticky right-0 shadow-[-2px_0_5px_-2px_rgba(0,0,0,0.05)] text-sm">
+                    ${sym}${grandTotal.toLocaleString()}
+                </td>
+            `;
+
+            tfoot.innerHTML = footHtml;
+        }
+
+        function renderRotationSchedule() {
+            const container = document.getElementById('rotation-schedule-list');
+            const sym = appState.group.currency;
+            container.innerHTML = '';
+
+            const activeDates = appState.dates.filter(d => !d.deleted);
+
+            if (activeDates.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 italic">No active payout dates configured yet.</p>`;
+                return;
+            }
+
+            activeDates.forEach((dateObj, idx) => {
+                const recipient = appState.members.find(m => m.id === dateObj.recipientId && !m.deleted);
+                const isPast = new Date(dateObj.date) < new Date(new Date().setHours(0, 0, 0, 0));
+                const roundMembers = appState.members.filter(member => !member.deleted && memberParticipatesInDate(member, dateObj));
+                const expectedPot = roundMembers.reduce((sum, member) => sum + (member.contribution || appState.group.defaultContribution), 0);
+
+                let roundCollected = 0;
+                roundMembers.forEach(m => {
+                    const rec = getRecord(m.id, dateObj.id);
+                    const quota = m.contribution || appState.group.defaultContribution;
+                    if (rec.status === 'PAID' || rec.status === 'WINNER') roundCollected += quota;
+                    else if (rec.status === 'LATE') roundCollected += (quota * 0.5);
+                });
+
+                const isFullyCollected = expectedPot > 0 && roundCollected >= expectedPot;
+
+                const card = document.createElement('div');
+                card.className = `p-3.5 rounded-xl border transition flex items-center justify-between ${isPast ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-200 hover:border-emerald-300 shadow-sm'}`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full ${recipient ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-400'} flex items-center justify-center font-bold text-sm border border-purple-200/60">
+                            ${idx + 1}
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-xs text-slate-900">${recipient ? recipient.name : 'Unassigned Recipient'}</h4>
+                                ${isFullyCollected
+                        ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-700">Pot Ready</span>`
+                        : `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-700">In Progress</span>`
+                    }
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                <i class="fa-regular fa-calendar mr-1 text-slate-400"></i> ${formatDateDisplay(dateObj.date)}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="text-right">
+                        <div class="font-bold text-xs text-purple-900">${sym}${roundCollected.toLocaleString()} <span class="text-slate-400 font-normal">/ ${sym}${expectedPot.toLocaleString()}</span></div>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Payout Pool Target</p>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        function renderHealthSummary() {
+            const sym = appState.group.currency;
+            let totalExpected = 0;
+            let totalCollected = 0;
+
+            appState.members.forEach(m => {
+                if (m.deleted) return;
+                const quota = m.contribution || appState.group.defaultContribution;
+                appState.dates.forEach(d => {
+                    if (!memberParticipatesInDate(m, d)) return;
+                    totalExpected += quota;
+                    const rec = getRecord(m.id, d.id);
+                    if (rec.status === 'PAID' || rec.status === 'WINNER') {
+                        totalCollected += quota;
+                    } else if (rec.status === 'LATE') {
+                        totalCollected += (quota * 0.5);
+                    }
+                });
+            });
+
+            const deficit = Math.max(0, totalExpected - totalCollected);
+            const rate = totalExpected > 0 ? Math.round((totalCollected / totalExpected) * 100) : 0;
+
+            document.getElementById('health-rate-percentage').innerText = `${rate}%`;
+            document.getElementById('health-rate-bar').style.width = `${rate}%`;
+            document.getElementById('health-expected-amount').innerText = `${sym}${totalExpected.toLocaleString()}`;
+            document.getElementById('health-collected-amount').innerText = `${sym}${totalCollected.toLocaleString()}`;
+            document.getElementById('health-deficit-amount').innerText = `${sym}${deficit.toLocaleString()}`;
+        }
+
+        function getRecord(memberId, dateId) {
+            const key = `${memberId}_${dateId}`;
+            return appState.records[key] || { status: 'UNPAID' };
+        }
+
+        function openMonthlyHistory() {
+            renderMonthlyHistory();
+            showModal('monthly-history-modal');
+        }
+
+        function closeMonthlyHistory() {
+            hideModal('monthly-history-modal');
+        }
+
+        function renderMonthlyHistory() {
+            const monthSelect = document.getElementById('monthly-history-month');
+            const previousMonth = monthSelect.value;
+            const months = [...new Set(appState.dates.map(dateObj => dateObj.date.slice(0, 7)))].sort().reverse();
+            monthSelect.replaceChildren();
+
+            if (months.length === 0) {
+                document.getElementById('monthly-history-body').replaceChildren();
+                document.getElementById('monthly-history-empty').classList.remove('hidden');
+                document.getElementById('monthly-history-collected').textContent = `${appState.group.currency}0`;
+                document.getElementById('monthly-history-expected').textContent = `${appState.group.currency}0`;
+                return;
+            }
+
+            months.forEach(month => {
+                const option = document.createElement('option');
+                option.value = month;
+                option.textContent = new Date(`${month}-01T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                monthSelect.appendChild(option);
+            });
+
+            monthSelect.value = months.includes(previousMonth) ? previousMonth : (months[0] || '');
+            const body = document.getElementById('monthly-history-body');
+            const monthDates = appState.dates
+                .filter(dateObj => dateObj.date.slice(0, 7) === monthSelect.value)
+                .sort((left, right) => left.date.localeCompare(right.date));
+            const sym = appState.group.currency;
+            let expected = 0;
+            let collected = 0;
+            body.replaceChildren();
+
+            const canEdit = currentUser && (currentUser.role === 'CHAIRPERSON' || currentUser.role === 'TREASURER');
+            const isChairperson = currentUser && currentUser.role === 'CHAIRPERSON';
+
+            monthDates.forEach(dateObj => {
+                const recipient = appState.members.find(member => member.id === dateObj.recipientId);
+                const dateRow = document.createElement('tr');
+                dateRow.className = 'bg-slate-50 font-semibold';
+
+                const dateCell = document.createElement('td');
+                dateCell.colSpan = 5;
+                dateCell.className = 'p-3 text-slate-700';
+                const canViewRecipient = !currentUser || currentUser.role !== 'MEMBER' || dateObj.recipientId === currentUser.id;
+                dateCell.textContent = `${formatDateDisplay(dateObj.date)}${canViewRecipient && recipient ? ` · Recipient: ${recipient.name}` : ''}${dateObj.deleted ? ' · Deleted' : ''}`;
+                dateRow.appendChild(dateCell);
+
+                const dateActionCell = document.createElement('td');
+                dateActionCell.className = 'p-2 text-right';
+                if (isChairperson) {
+                    const dateAction = document.createElement('button');
+                    dateAction.type = 'button';
+                    dateAction.className = 'rounded px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-200 transition';
+                    dateAction.textContent = dateObj.deleted ? 'Restore Date' : 'Delete Date';
+                    dateAction.addEventListener('click', () => removeDate(dateObj.id));
+                    dateActionCell.appendChild(dateAction);
+                }
+                dateRow.appendChild(dateActionCell);
+                body.appendChild(dateRow);
+
+                appState.members.forEach(member => {
+                    if (member.deleted || (currentUser && currentUser.role === 'MEMBER' && member.id !== currentUser.id)) return;
+                    const participates = memberParticipatesInDate(member, dateObj);
+                    const record = participates ? getRecord(member.id, dateObj.id) : { status: 'ARCHIVED' };
+                    const quota = member.contribution || appState.group.defaultContribution;
+                    const paidAmount = record.status === 'PAID' || record.status === 'WINNER'
+                        ? quota
+                        : record.status === 'LATE' ? quota * 0.5 : 0;
+                    if (participates) {
+                        expected += quota;
+                        collected += paidAmount;
+                    }
+
+                    const row = document.createElement('tr');
+                    const dateReferenceCell = document.createElement('td');
+                    dateReferenceCell.className = 'p-3 text-slate-500';
+                    dateReferenceCell.textContent = formatDateDisplay(dateObj.date);
+                    row.appendChild(dateReferenceCell);
+
+                    const memberCell = document.createElement('td');
+                    memberCell.className = 'p-3 font-medium text-slate-800';
+                    memberCell.textContent = member.name;
+                    row.appendChild(memberCell);
+
+                    const quotaCell = document.createElement('td');
+                    quotaCell.className = 'p-3 text-right text-slate-600';
+                    quotaCell.textContent = `${sym}${quota.toLocaleString()}`;
+                    row.appendChild(quotaCell);
+
+                    const statusCell = document.createElement('td');
+                    statusCell.className = 'p-3 text-slate-600';
+                    statusCell.textContent = participates ? record.status : 'Not participating';
+                    row.appendChild(statusCell);
+
+                    const collectedCell = document.createElement('td');
+                    collectedCell.className = 'p-3 text-right text-slate-600';
+                    collectedCell.textContent = participates ? `${sym}${paidAmount.toLocaleString()}` : '—';
+                    row.appendChild(collectedCell);
+
+                    const actionCell = document.createElement('td');
+                    actionCell.className = 'p-2 text-right';
+                    if (participates && !member.deleted && !dateObj.deleted && canEdit) {
+                        const editStatus = document.createElement('button');
+                        editStatus.type = 'button';
+                        editStatus.className = `rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${getStatusStyleClass(record.status)}`;
+                        editStatus.textContent = 'Change status';
+                        editStatus.addEventListener('click', () => cycleRecordStatus(member.id, dateObj.id));
+                        actionCell.appendChild(editStatus);
+                    }
+                    row.appendChild(actionCell);
+                    body.appendChild(row);
+                });
+            });
+
+            document.getElementById('monthly-history-collected').textContent = `${sym}${collected.toLocaleString()}`;
+            document.getElementById('monthly-history-expected').textContent = `${sym}${expected.toLocaleString()}`;
+            document.getElementById('monthly-history-empty').classList.toggle('hidden', monthDates.length > 0);
+        }
+
+        function memberParticipatesInDate(member, dateObj) {
+            if (!member.deleted) return true;
+            return dateObj.date < member.deletedAt;
+        }
+
+        function cycleRecordStatus(memberId, dateId) {
+            if (!currentUser || (currentUser.role !== 'CHAIRPERSON' && currentUser.role !== 'TREASURER')) {
+                showToast("Access Denied: Only Chairperson or Treasurer can modify records.");
+                return;
+            }
+
+            const member = appState.members.find(item => item.id === memberId);
+            const dateObj = appState.dates.find(item => item.id === dateId);
+            if (!member || !dateObj) return;
+            const key = `${memberId}_${dateId}`;
+            const current = getRecord(memberId, dateId).status;
+
+            const nextStatusMap = {
+                'UNPAID': 'PAID',
+                'PAID': 'LATE',
+                'LATE': 'WINNER',
+                'WINNER': 'UNPAID'
+            };
+
+            const nextStatus = nextStatusMap[current] || 'UNPAID';
+            appState.records[key] = { status: nextStatus };
+
+            saveState();
+            renderAll();
+        }
+
+        function getStatusStyleClass(status) {
+            switch (status) {
+                case 'PAID':
+                    return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+                case 'LATE':
+                    return 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100';
+                case 'WINNER':
+                    return 'bg-purple-50 text-purple-700 border-purple-300 hover:bg-purple-100 shadow-sm';
+                case 'UNPAID':
+                default:
+                    return 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100';
+            }
+        }
+
+        function getStatusBadgeContent(status, sym, quota) {
+            switch (status) {
+                case 'PAID':
+                    return `<i class="fa-solid fa-circle-check text-emerald-600"></i> <span class="font-semibold text-[11px]">Paid</span>`;
+                case 'LATE':
+                    return `<i class="fa-solid fa-clock text-amber-600"></i> <span class="font-semibold text-[11px]">Partial</span>`;
+                case 'WINNER':
+                    return `<i class="fa-solid fa-trophy text-amber-500"></i> <span class="font-extrabold text-[11px] text-purple-800">Winner</span>`;
+                case 'UNPAID':
+                default:
+                    return `<i class="fa-solid fa-circle-xmark text-rose-500"></i> <span class="font-semibold text-[11px]">Unpaid</span>`;
+            }
+        }
+
+        function filterMatrix() {
+            renderMatrix();
+        }
+
+        function clearFilters() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('status-filter').value = 'ALL';
+            renderMatrix();
+        }
+
+        function sortTableByMember() {
+            appState.members.sort((a, b) => a.name.localeCompare(b.name));
+            saveState();
+            renderMatrix();
+            showToast("Members sorted alphabetically.");
+        }
+
+        function openAddMemberModal() {
+            document.getElementById('member-modal-title').innerText = "Add New Chama Member";
+            document.getElementById('member-id-input').value = '';
+            document.getElementById('member-name-input').value = '';
+            document.getElementById('member-email-input').value = '';
+            document.getElementById('member-phone-input').value = '';
+            document.getElementById('member-amount-input').value = appState.group.defaultContribution;
+
+            const isChairperson = currentUser && currentUser.role === 'CHAIRPERSON';
+            const roleContainer = document.getElementById('member-role-container');
+            const roleSelect = document.getElementById('member-role-input');
+
+            if (isChairperson) {
+                roleContainer.classList.remove('hidden');
+                roleSelect.disabled = false;
+                roleSelect.value = 'MEMBER';
+            } else {
+                roleContainer.classList.add('hidden');
+                roleSelect.disabled = true;
+            }
+
+            showModal('member-modal');
+        }
+
+        function openEditMemberModal(memberId) {
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+
+            document.getElementById('member-modal-title').innerText = "Edit Member Details";
+            document.getElementById('member-id-input').value = member.id;
+            document.getElementById('member-name-input').value = member.name;
+            document.getElementById('member-email-input').value = member.email || '';
+            document.getElementById('member-phone-input').value = member.phone || '';
+            document.getElementById('member-amount-input').value = member.contribution || appState.group.defaultContribution;
+
+            const isChairperson = currentUser && currentUser.role === 'CHAIRPERSON';
+            const roleContainer = document.getElementById('member-role-container');
+            const roleSelect = document.getElementById('member-role-input');
+
+            if (isChairperson) {
+                roleContainer.classList.remove('hidden');
+                roleSelect.disabled = false;
+                roleSelect.value = member.role || 'MEMBER';
+                if (member.id === appState.chairpersonId) {
+                    roleSelect.disabled = true;
+                    roleSelect.value = 'MEMBER';
+                }
+            } else {
+                roleContainer.classList.add('hidden');
+                roleSelect.disabled = true;
+            }
+
+            showModal('member-modal');
+        }
+
+        function handleMemberSubmit(e) {
+            e.preventDefault();
+
+            const isChairperson = currentUser && currentUser.role === 'CHAIRPERSON';
+            if (!isChairperson) {
+                showToast("Access Denied: Only the chairperson can manage members and roles.");
+                return;
+            }
+            const id = document.getElementById('member-id-input').value;
+            const name = document.getElementById('member-name-input').value.trim();
+            const email = document.getElementById('member-email-input').value.trim();
+            const phone = document.getElementById('member-phone-input').value.trim();
+            const amount = parseFloat(document.getElementById('member-amount-input').value) || appState.group.defaultContribution;
+            const requestedRole = document.getElementById('member-role-input').value;
+            const assignedRole = ['MEMBER', 'TREASURER', 'SECRETARY'].includes(requestedRole) ? requestedRole : 'MEMBER';
+            const duplicateEmail = appState.members.some(member => member.id !== id && (member.email || '').toLowerCase() === email.toLowerCase());
+
+            if (duplicateEmail) {
+                showToast("That email address already belongs to a member.");
+                return;
+            }
+            if (id) {
+                const member = appState.members.find(m => m.id === id);
+                if (member) {
+                    member.name = name;
+                    member.email = email;
+                    member.phone = phone;
+                    member.contribution = amount;
+                    if (member.id === appState.chairpersonId) {
+                        member.role = 'CHAIRPERSON';
+                    } else {
+                        member.role = assignedRole;
+                    }
+                }
+                showToast(`Updated member: ${name}`);
+            } else {
+                const newMember = {
+                    id: 'm_' + Date.now(),
+                    name: name,
+                    email: email,
+                    phone: phone,
+                    contribution: amount,
+                    role: assignedRole
+                };
+                appState.members.push(newMember);
+                showToast(`Added member: ${name}`);
+            }
+
+            saveState();
+            closeMemberModal();
+            renderAll();
+        }
+
+        function removeMember(memberId) {
+            const member = appState.members.find(m => m.id === memberId);
+            if (!member) return;
+            if (member.id === appState.chairpersonId) {
+                showToast("The chairperson account cannot be deleted.");
+                return;
+            }
+
+            member.deleted = !member.deleted;
+            if (member.deleted) {
+                member.deletedAt = new Date().toISOString().split('T')[0];
+                showToast(`Deleted member: ${member.name}`);
+            } else {
+                delete member.deletedAt;
+                showToast(`Restored member: ${member.name}`);
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function closeMemberModal() {
+            hideModal('member-modal');
+        }
+
+        function openAddDateModal() {
+            document.getElementById('date-value-input').value = new Date().toISOString().split('T')[0];
+
+            const select = document.getElementById('date-recipient-input');
+            select.innerHTML = `<option value="">-- Select Recipient Member --</option>`;
+            appState.members.filter(member => !member.deleted).forEach(m => {
+                select.innerHTML += `<option value="${m.id}">${m.name}</option>`;
+            });
+
+            showModal('date-modal');
+        }
+
+        function handleDateSubmit(e) {
+            e.preventDefault();
+
+            const dateVal = document.getElementById('date-value-input').value;
+            const recipientId = document.getElementById('date-recipient-input').value;
+
+            const newDateObj = {
+                id: 'd_' + Date.now(),
+                date: dateVal,
+                recipientId: recipientId
+            };
+
+            appState.dates.push(newDateObj);
+            appState.dates.sort((a, b) => a.date.localeCompare(b.date));
+
+            if (recipientId) {
+                appState.records[`${recipientId}_${newDateObj.id}`] = { status: 'WINNER' };
+            }
+
+            saveState();
+            closeDateModal();
+            renderAll();
+            showToast(`Added payout date: ${formatDateDisplay(dateVal)}`);
+        }
+
+        function removeDate(dateId) {
+            const dateObj = appState.dates.find(d => d.id === dateId);
+            if (!dateObj) return;
+
+            dateObj.deleted = !dateObj.deleted;
+            saveState();
+            renderAll();
+            showToast(`${dateObj.deleted ? 'Deleted' : 'Restored'} payout date: ${formatDateDisplay(dateObj.date)}`);
+        }
+
+        function closeDateModal() {
+            hideModal('date-modal');
+        }
+
+        function openEditGroupModal() {
+            document.getElementById('group-name-input').value = appState.group.name;
+            document.getElementById('group-default-amount-input').value = appState.group.defaultContribution;
+            document.getElementById('group-currency-input').value = appState.group.currency;
+
+            renderDeletedItemsFolder();
+            renderSavedLedgerFolders();
+            showModal('group-modal');
+        }
+
+        function toggleSettingsFolder(folderId) {
+            const folderContent = document.getElementById(folderId);
+            const chevron = document.getElementById('chevron-' + folderId);
+            if (folderContent.classList.contains('hidden')) {
+                folderContent.classList.remove('hidden');
+                chevron.classList.add('rotate-180');
+            } else {
+                folderContent.classList.add('hidden');
+                chevron.classList.remove('rotate-180');
+            }
+        }
+
+        function renderDeletedItemsFolder() {
+            const container = document.getElementById('deleted-items-container');
+            container.innerHTML = '';
+
+            const deletedMembers = appState.members.filter(m => m.deleted);
+            const deletedDates = appState.dates.filter(d => d.deleted);
+
+            if (deletedMembers.length === 0 && deletedDates.length === 0) {
+                container.innerHTML = `<div class="p-3 bg-white rounded-lg border border-slate-200 text-xs text-slate-400 italic text-center">No deleted members or dates found.</div>`;
+                return;
+            }
+
+            deletedMembers.forEach(m => {
+                const item = document.createElement('div');
+                item.className = 'p-2.5 bg-white rounded-lg border border-slate-200 flex items-center justify-between text-xs';
+                item.innerHTML = `
+                    <div>
+                        <span class="font-bold text-slate-800">${m.name}</span>
+                        <span class="text-[10px] text-rose-500 block">Deleted Member</span>
+                    </div>
+                    <button type="button" onclick="viewArchivedMember('${m.id}')" class="w-8 h-8 inline-flex items-center justify-center text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-md transition" title="View archived member" aria-label="View ${m.name}">
+                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" onclick="restoreMemberFromSettings('${m.id}')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded transition text-[11px]">
+                        Restore
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+
+            deletedDates.forEach(d => {
+                const item = document.createElement('div');
+                item.className = 'p-2.5 bg-white rounded-lg border border-slate-200 flex items-center justify-between text-xs';
+                item.innerHTML = `
+                    <div>
+                        <span class="font-bold text-slate-800">${formatDateDisplay(d.date)}</span>
+                        <span class="text-[10px] text-rose-500 block">Deleted Payout Date</span>
+                    </div>
+                    <button type="button" onclick="restoreDateFromSettings('${d.id}')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold rounded transition text-[11px]">
+                        Restore
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function getSavedLedgerRows(dateObj) {
+            return appState.members
+                .filter(member => memberParticipatesInDate(member, dateObj))
+                .map(member => {
+                    const quota = member.contribution || appState.group.defaultContribution;
+                    const record = getRecord(member.id, dateObj.id);
+                    const collected = record.status === 'PAID' || record.status === 'WINNER'
+                        ? quota
+                        : record.status === 'LATE' ? quota * 0.5 : 0;
+                    return { member, quota, status: record.status, collected };
+                });
+        }
+
+        function renderSavedLedgerFolders() {
+            const container = document.getElementById('saved-ledgers-container');
+            container.replaceChildren();
+            const dates = [...appState.dates].sort((left, right) => right.date.localeCompare(left.date));
+
+            if (dates.length === 0) {
+                const emptyMessage = document.createElement('p');
+                emptyMessage.className = 'p-3 bg-white rounded-lg border border-slate-200 text-xs text-slate-400 italic text-center';
+                emptyMessage.textContent = 'No saved ledgers yet.';
+                container.appendChild(emptyMessage);
+                return;
+            }
+
+            dates.forEach(dateObj => {
+                const folder = document.createElement('details');
+                folder.className = 'rounded-lg border border-slate-200 bg-white';
+                const summary = document.createElement('summary');
+                summary.className = 'cursor-pointer px-3 py-2.5 text-xs font-semibold text-slate-800';
+                const recipient = appState.members.find(member => member.id === dateObj.recipientId);
+                summary.textContent = `${formatDateDisplay(dateObj.date)}${recipient ? ` · ${recipient.name}` : ''}${dateObj.deleted ? ' · Archived date' : ''}`;
+                folder.appendChild(summary);
+
+                const folderContent = document.createElement('div');
+                folderContent.className = 'border-t border-slate-100 p-3';
+                const actions = document.createElement('div');
+                actions.className = 'mb-3 flex justify-end gap-2 no-print';
+                const printButton = document.createElement('button');
+                printButton.type = 'button';
+                printButton.className = 'rounded-md border border-slate-300 px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50';
+                printButton.innerHTML = '<i class="fa-solid fa-print mr-1"></i>Print';
+                printButton.addEventListener('click', () => printSavedLedger(dateObj.id));
+                const downloadButton = document.createElement('button');
+                downloadButton.type = 'button';
+                downloadButton.className = 'rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700';
+                downloadButton.innerHTML = '<i class="fa-solid fa-download mr-1"></i>Download CSV';
+                downloadButton.addEventListener('click', () => downloadSavedLedger(dateObj.id));
+                actions.append(printButton, downloadButton);
+                folderContent.appendChild(actions);
+
+                const table = document.createElement('table');
+                table.className = 'w-full text-left text-[11px]';
+                const head = document.createElement('thead');
+                head.className = 'border-b border-slate-200 text-slate-500';
+                head.innerHTML = '<tr><th class="py-2 pr-2">Member</th><th class="py-2 pr-2">Email</th><th class="py-2 pr-2">Status</th><th class="py-2 text-right">Collected</th></tr>';
+                table.appendChild(head);
+                const body = document.createElement('tbody');
+                const rows = getSavedLedgerRows(dateObj);
+                rows.forEach(({ member, status, collected }) => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-slate-100 last:border-0';
+                    [member.name, member.email || '—', status, `${appState.group.currency}${collected.toLocaleString()}`].forEach((value, index) => {
+                        const cell = document.createElement('td');
+                        cell.className = index === 3 ? 'py-2 text-right' : 'py-2 pr-2';
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+                    body.appendChild(row);
+                });
+                table.appendChild(body);
+                folderContent.appendChild(table);
+                folder.appendChild(folderContent);
+                container.appendChild(folder);
+            });
+        }
+
+        function downloadSavedLedger(dateId) {
+            if (!currentUser || currentUser.role !== 'CHAIRPERSON') return;
+            const dateObj = appState.dates.find(date => date.id === dateId);
+            if (!dateObj) return;
+            const rows = getSavedLedgerRows(dateObj);
+            const csvCell = value => `"${String(value).replace(/"/g, '""')}"`;
+            const csvRows = [['Date', 'Member', 'Email', 'Phone', 'Contribution', 'Status', 'Collected'].map(csvCell).join(',')];
+            rows.forEach(({ member, quota, status, collected }) => {
+                csvRows.push([dateObj.date, member.name, member.email || '', member.phone || '', quota, status, collected].map(csvCell).join(','));
+            });
+            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `chama_ledger_${dateObj.date}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function printSavedLedger(dateId) {
+            if (!currentUser || currentUser.role !== 'CHAIRPERSON') return;
+            const dateObj = appState.dates.find(date => date.id === dateId);
+            if (!dateObj) return;
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                showToast('Allow pop-ups to print this ledger.');
+                return;
+            }
+            const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+            const rows = getSavedLedgerRows(dateObj).map(({ member, quota, status, collected }) =>
+                `<tr><td>${escapeHtml(member.name)}</td><td>${escapeHtml(member.email || '')}</td><td>${escapeHtml(member.phone || '')}</td><td>${escapeHtml(status)}</td><td>${escapeHtml(`${appState.group.currency}${quota.toLocaleString()}`)}</td><td>${escapeHtml(`${appState.group.currency}${collected.toLocaleString()}`)}</td></tr>`
+            ).join('');
+            printWindow.document.write(`<!doctype html><html><head><title>${escapeHtml(appState.group.name)} Ledger ${escapeHtml(dateObj.date)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#1f2937}h1{font-size:20px}p{color:#64748b;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:12px}th{background:#f1f5f9}</style></head><body><h1>${escapeHtml(appState.group.name)} Ledger</h1><p>${escapeHtml(formatDateDisplay(dateObj.date))}</p><table><thead><tr><th>Member</th><th>Email</th><th>Phone</th><th>Status</th><th>Contribution</th><th>Collected</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+        }
+
+        function viewArchivedMember(memberId) {
+            if (!currentUser || currentUser.role !== 'CHAIRPERSON') {
+                showToast("Access Denied: Only the chairperson can view archived member details.");
+                return;
+            }
+            const member = appState.members.find(item => item.id === memberId && item.deleted);
+            if (!member) return;
+
+            document.getElementById('archived-member-name').textContent = member.name || 'Not set';
+            document.getElementById('archived-member-email').textContent = member.email || 'Not set';
+            document.getElementById('archived-member-phone').textContent = member.phone || 'Not set';
+            document.getElementById('archived-member-role').textContent = member.role || 'MEMBER';
+            document.getElementById('archived-member-contribution').textContent = `${appState.group.currency}${(member.contribution || appState.group.defaultContribution).toLocaleString()}`;
+            document.getElementById('archived-member-deleted-at').textContent = member.deletedAt ? formatDateDisplay(member.deletedAt) : 'Not recorded';
+            showModal('archived-member-modal');
+        }
+
+        function closeArchivedMemberModal() {
+            hideModal('archived-member-modal');
+        }
+
+        function restoreMemberFromSettings(memberId) {
+            const member = appState.members.find(m => m.id === memberId);
+            if (member) {
+                member.deleted = false;
+                delete member.deletedAt;
+                saveState();
+                renderDeletedItemsFolder();
+                renderAll();
+                showToast(`Restored member: ${member.name}`);
+            }
+        }
+
+        function restoreDateFromSettings(dateId) {
+            const dateObj = appState.dates.find(d => d.id === dateId);
+            if (dateObj) {
+                dateObj.deleted = false;
+                saveState();
+                renderDeletedItemsFolder();
+                renderAll();
+                showToast(`Restored payout date: ${formatDateDisplay(dateObj.date)}`);
+            }
+        }
+
+        function handleGroupSubmit(e) {
+            e.preventDefault();
+            appState.group.name = document.getElementById('group-name-input').value.trim();
+            appState.group.defaultContribution = parseFloat(document.getElementById('group-default-amount-input').value) || 100;
+            appState.group.currency = document.getElementById('group-currency-input').value.trim() || "$";
+
+            saveState();
+            closeGroupModal();
+            renderAll();
+            showToast("Group configuration updated.");
+        }
+
+        function closeGroupModal() {
+            hideModal('group-modal');
+        }
+
+        function exportToCSV() {
+            if (appState.members.length === 0 || appState.dates.length === 0) {
+                showToast("No data to export.");
+                return;
+            }
+
+            let csvRows = [];
+            let headers = ["Member Name", "Email", "Phone", "Quota"];
+            appState.dates.forEach(d => {
+                headers.push(`Date: ${d.date}`);
+            });
+            headers.push("Total Paid");
+            csvRows.push(headers.join(","));
+
+            const exportMembers = appState.members.filter(member =>
+                !member.deleted && (!currentUser || currentUser.role !== 'MEMBER' || member.id === currentUser.id)
+            );
+            exportMembers.forEach(m => {
+                let row = [
+                    `"${m.name}"`,
+                    `"${m.email || ''}"`,
+                    `"${m.phone || ''}"`,
+                    m.contribution || appState.group.defaultContribution
+                ];
+
+                let memberTotal = 0;
+                const quota = m.contribution || appState.group.defaultContribution;
+
+                appState.dates.forEach(d => {
+                    if (!memberParticipatesInDate(m, d)) {
+                        row.push('DELETED');
+                        return;
+                    }
+                    const rec = getRecord(m.id, d.id);
+                    row.push(rec.status);
+                    if (rec.status === 'PAID' || rec.status === 'WINNER') memberTotal += quota;
+                    else if (rec.status === 'LATE') memberTotal += (quota * 0.5);
+                });
+
+                row.push(memberTotal);
+                csvRows.push(row.join(","));
+            });
+
+            const csvData = csvRows.join("\n");
+            const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `chama_merry_go_round_matrix_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("CSV Export generated successfully!");
+        }
+
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            const content = document.getElementById(`${modalId}-content`);
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                if (content) content.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function hideModal(modalId) {
+            const modal = document.getElementById(modalId);
+            const content = document.getElementById(`${modalId}-content`);
+            if (content) content.classList.add('scale-95');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 200);
+        }
+
+        function formatDateDisplay(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr + 'T00:00:00');
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0';
+            toast.innerHTML = `<i class="fa-solid fa-circle-info text-emerald-400"></i> ${message}`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
 </body>
 
 </html>
